@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Basketball Unders Predictor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #1a1a2e;
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-direction: column;
+        }
+
+        input {
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            width: 100%;
+        }
+
+        button {
+            background: #f39c12;
+            color: #1a1a2e;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .results {
+            margin-top: 20px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .prediction-card {
+            background: #f5f5f5;
+            padding: 12px 16px;
+            margin: 10px 0;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .market {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .probability {
+            font-size: 22px;
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .high-prob {
+            color: #27ae60;
+            background: #d5f4e6;
+        }
+
+        .medium-prob {
+            color: #f39c12;
+            background: #fef5e7;
+        }
+
+        .low-prob {
+            color: #e74c3c;
+            background: #fdedec;
+        }
+
+        .recommendation {
+            background: #1a1a2e;
+            color: white;
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 16px;
+            text-align: center;
+        }
+
+        .best-pick {
+            font-size: 18px;
+            font-weight: bold;
+            color: #f39c12;
+        }
+
+        .team-stats {
+            background: #e8f4f8;
+            padding: 12px;
+            border-radius: 12px;
+            margin-top: 16px;
+            font-size: 12px;
+        }
+
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 10px;
+            color: #999;
+            border-top: 1px solid #eee;
+            padding-top: 16px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🏀 Basketball Unders</h1>
+    <div class="subtitle">Under 160.5 | 170.5 | 180.5 | 190.5</div>
+
+    <div class="input-group">
+        <input type="text" id="homeTeam" placeholder="Home Team (e.g., LA Lakers)">
+        <input type="text" id="awayTeam" placeholder="Away Team (e.g., Boston Celtics)">
+        <button onclick="predictMatch()">🔮 Predict Unders</button>
+    </div>
+
+    <div id="results" class="results hidden">
+        <h3>📊 Predictions</h3>
+        
+        <div class="prediction-card">
+            <span class="market">Under 160.5</span>
+            <span class="probability" id="under160">--%</span>
+        </div>
+        <div class="prediction-card">
+            <span class="market">Under 170.5</span>
+            <span class="probability" id="under170">--%</span>
+        </div>
+        <div class="prediction-card">
+            <span class="market">Under 180.5</span>
+            <span class="probability" id="under180">--%</span>
+        </div>
+        <div class="prediction-card">
+            <span class="market">Under 190.5</span>
+            <span class="probability" id="under190">--%</span>
+        </div>
+
+        <div class="recommendation" id="recommendation"></div>
+        <div class="team-stats" id="teamStats"></div>
+    </div>
+
+    <div class="footer">
+        ⭐ Based on NBA team averages | Tap a team to edit
+    </div>
+</div>
+
+<script>
+    const teamData = {
+        'lakers': { scored: 112.5, allowed: 111.2 },
+        'los angeles lakers': { scored: 112.5, allowed: 111.2 },
+        'celtics': { scored: 118.2, allowed: 109.5 },
+        'boston celtics': { scored: 118.2, allowed: 109.5 },
+        'bucks': { scored: 119.8, allowed: 110.2 },
+        'milwaukee bucks': { scored: 119.8, allowed: 110.2 },
+        'nuggets': { scored: 114.9, allowed: 109.8 },
+        'denver nuggets': { scored: 114.9, allowed: 109.8 },
+        'warriors': { scored: 117.5, allowed: 115.2 },
+        'golden state warriors': { scored: 117.5, allowed: 115.2 },
+        'suns': { scored: 115.2, allowed: 113.5 },
+        'heat': { scored: 110.5, allowed: 108.2 },
+        'miami heat': { scored: 110.5, allowed: 108.2 },
+        'mavericks': { scored: 118.8, allowed: 116.2 },
+        '76ers': { scored: 114.5, allowed: 111.8 },
+        'knicks': { scored: 112.8, allowed: 108.5 },
+        'thunder': { scored: 120.1, allowed: 112.8 }
+    };
+
+    function getTeamStats(teamName) {
+        const lowerName = teamName.toLowerCase().trim();
+        if (teamData[lowerName]) return teamData[lowerName];
+        for (const [key, stats] of Object.entries(teamData)) {
+            if (lowerName.includes(key) && key !== 'default') return stats;
+        }
+        return { scored: 105, allowed: 105 };
+    }
+
+    function calcProb(team1, team2, line) {
+        const expectedTotal = (team1.scored + team2.scored + team1.allowed + team2.allowed) / 2;
+        const diff = line - expectedTotal;
+        let prob = 50;
+        if (diff >= 15) prob = 85;
+        else if (diff >= 8) prob = 72;
+        else if (diff >= 3) prob = 60;
+        else if (diff >= -2) prob = 48;
+        else if (diff >= -8) prob = 35;
+        else prob = 22;
+        return Math.min(92, Math.max(8, prob));
+    }
+
+    function predictMatch() {
+        const homeTeam = document.getElementById('homeTeam').value;
+        const awayTeam = document.getElementById('awayTeam').value;
+        
+        if (!homeTeam || !awayTeam) {
+            alert('Please enter both team names');
+            return;
+        }
+        
+        const homeStats = getTeamStats(homeTeam);
+        const awayStats = getTeamStats(awayTeam);
+        
+        const expectedTotal = (homeStats.scored + awayStats.scored + homeStats.allowed + awayStats.allowed) / 2;
+        
+        const under160 = calcProb(homeStats, awayStats, 160.5);
+        const under170 = calcProb(homeStats, awayStats, 170.5);
+        const under180 = calcProb(homeStats, awayStats, 180.5);
+        const under190 = calcProb(homeStats, awayStats, 190.5);
+        
+        document.getElementById('under160').innerHTML = under160 + '%';
+        document.getElementById('under170').innerHTML = under170 + '%';
+        document.getElementById('under180').innerHTML = under180 + '%';
+        document.getElementById('under190').innerHTML = under190 + '%';
+        
+        function addColor(id, prob) {
+            const el = document.getElementById(id);
+            el.classList.remove('high-prob', 'medium-prob', 'low-prob');
+            if (prob >= 65) el.classList.add('high-prob');
+            else if (prob >= 45) el.classList.add('medium-prob');
+            else el.classList.add('low-prob');
+        }
+        
+        addColor('under160', under160);
+        addColor('under170', under170);
+        addColor('under180', under180);
+        addColor('under190', under190);
+        
+        let bestPick = 'Under 190.5';
+        let bestProb = under190;
+        if (under180 > bestProb) { bestProb = under180; bestPick = 'Under 180.5'; }
+        if (under170 > bestProb) { bestProb = under170; bestPick = 'Under 170.5'; }
+        if (under160 > bestProb) { bestProb = under160; bestPick = 'Under 160.5'; }
+        
+        let recText = '';
+        if (bestProb >= 70) recText = `🔥 STRONG: ${bestPick} at ${bestProb}%`;
+        else if (bestProb >= 60) recText = `✅ Good: ${bestPick} at ${bestProb}%`;
+        else recText = `📊 Best: ${bestPick} at ${bestProb}%`;
+        
+        document.getElementById('recommendation').innerHTML = `
+            <div class="best-pick">🎯 Best Under Pick</div>
+            <div style="margin-top: 8px;">${recText}</div>
+            <div style="margin-top: 10px; font-size: 13px;">📈 Expected: ${expectedTotal.toFixed(1)} pts</div>
+        `;
+        
+        document.getElementById('teamStats').innerHTML = `
+            <strong>${homeTeam.toUpperCase()}</strong>: ${homeStats.scored} scored | ${homeStats.allowed} allowed<br>
+            <strong>${awayTeam.toUpperCase()}</strong>: ${awayStats.scored} scored | ${awayStats.allowed} allowed
+        `;
+        
+        document.getElementById('results').classList.remove('hidden');
+    }
+    
+    document.querySelectorAll('input').forEach(input => {
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') predictMatch();
+        });
+    });
+</script>
+</body>
+</html>
